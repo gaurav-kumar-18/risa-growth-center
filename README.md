@@ -3,6 +3,7 @@
 **Candidate:** Gaurav Kumar  
 **Chosen Track:** Challenge A — Attendee Growth  
 **Target Tier-1 City:** Bengaluru  
+**Live Product Demo (Vercel):** [https://risa-growth-center-theta.vercel.app?_vercel_share=VCV0xmBjv4t3e5OXacS5OrZBHyirHANf](https://risa-growth-center-theta.vercel.app?_vercel_share=VCV0xmBjv4t3e5OXacS5OrZBHyirHANf)  
 
 ---
 
@@ -13,6 +14,7 @@
    - **Slide 2:** 5 ranked strategies scored via Weighted RICE-C with explicit *Double Down* vs. *Cap/Reject* decisions.
    - **Slide 3:** Experimentation matrix with leading signals, Scale/Change/Stop thresholds, and Growth Center feedback loops.
 2. **Working Growth Center Application (`risa-growth-center/`):**
+   - **Live URL:** [CampusFest Growth Center on Vercel](https://risa-growth-center-theta.vercel.app?_vercel_share=VCV0xmBjv4t3e5OXacS5OrZBHyirHANf)
    - `Attendee Dataset.xlsx` & `Sponsor Dataset.xlsx` — Original RISA Labs source workbooks stored in the project directory (Challenge A selected; Challenge B kept for reference & boundary validation).
    - `build_data.py` — Parses `Attendee Dataset.xlsx` directly, applies all Read Me hygiene rules, and compiles `data.js`.
    - `server.py` — Optional zero-dependency local HTTP server with `POST /api/reload-excel` to rebuild `data.js` if `Attendee Dataset.xlsx` is updated.
