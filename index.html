@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CampusFest Growth Center — RISA Labs APM Command App</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+  <!-- Top Bar -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-badge">GROWTH CENTER</div>
+      <div>
+        <div class="brand-title">CampusFest 2025 &mdash; Attendee Acquisition Command</div>
+        <div class="brand-sub">Challenge A (Bengaluru Model) &bull; Deduplicated IST Snapshot Analytics &bull; Built by Gaurav Kumar</div>
+      </div>
+    </div>
+    <div class="topbar-controls">
+      <div class="snapshot-box" title="Filter all historical metrics as of end-of-day IST (no future leakage)">
+        <span>As-Of Date:</span>
+        <input type="range" id="dateSlider" min="0" max="95" value="95" />
+        <span class="snapshot-date" id="snapshotDateLabel">2025-04-20</span>
+        <span class="plan-chip" id="planVersionLabel">Attendee revised plan</span>
+      </div>
+      <button class="btn btn-dark btn-sm" id="reloadExcelBtn" title="When running via python server.py, re-parse Attendee Dataset.xlsx live">Reload Excel</button>
+      <button class="btn btn-dark btn-sm" id="resetDataBtn" title="Restore clean CampusFest 2025 historical baseline">Reset Original Data</button>
+    </div>
+  </header>
+
+  <!-- Main Workspace + Embedded AI Copilot -->
+  <div class="workspace">
+    <main class="main-pane">
+      <nav class="tabs">
+        <button class="tab-btn active" data-tab="overview">1. Overview &amp; Funnel</button>
+        <button class="tab-btn" data-tab="diagnostics">2. Diagnostics &amp; Decisions</button>
+        <button class="tab-btn" data-tab="execution">3. Campaigns &amp; Task Ops</button>
+        <button class="tab-btn" data-tab="simulator">4. Data Editor &amp; What-If</button>
+      </nav>
+
+      <div class="tab-content">
+        <!-- TAB 1: OVERVIEW & FUNNEL -->
+        <section class="tab-panel active" id="tab-overview">
+          <div class="hygiene-banner" id="hygieneBanner"></div>
+
+          <div class="kpi-grid" id="kpiGrid"></div>
+
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <div class="card-title">Full Attendee Funnel (As-Of Snapshot)</div>
+                  <div class="card-note">Anonymous activity vs. identified external person-level funnel</div>
+                </div>
+              </div>
+              <div id="funnelSvgContainer"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <div class="card-title">Channel CAC/Visitor vs. Show Rate</div>
+                  <div class="card-note">Bubble/Bar comparison across C01&ndash;C07 (lower CAC &amp; higher show = winners)</div>
+                </div>
+              </div>
+              <div id="channelChartContainer"></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Weekly Spend vs. Registration Starts Velocity</div>
+                <div class="card-note">Note W09 spend peak (₹37,425) vs. dip in Reg Starts, and W15 net credit adjustment (-₹2,500)</div>
+              </div>
+            </div>
+            <div id="weeklyTrendContainer"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Campaign-Level Performance Breakdown</div>
+                <div class="card-note">Latest eligible registration statuses &bull; Verified external admitted visitors only</div>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table id="campaignSummaryTable"></table>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 2: DIAGNOSTICS & DECISIONS -->
+        <section class="tab-panel" id="tab-diagnostics">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Automated Performance Diagnosis &amp; Bottleneck Radar</div>
+                <div class="card-note">Evaluated dynamically from live funnel state (updates when you edit data or slide dates)</div>
+              </div>
+            </div>
+            <div id="diagnosticAlerts" style="display:flex; flex-direction:column; gap:8px;"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Channel Decision Matrix (Scale / Optimize / Cap / Stop)</div>
+                <div class="card-note">Thresholds: Scale if CAC/Vis &le; ₹110 &amp; Show &ge; 80% | Stop/Reduce if CAC/Vis &gt; ₹200 or Opt-Out &gt; 15%</div>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table id="decisionMatrixTable"></table>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 3: CAMPAIGNS & TASK OPS -->
+        <section class="tab-panel" id="tab-execution">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Add Action Item / Growth Task</div>
+                <div class="card-note">Changes persist in browser storage and are immediately visible to the AI Copilot</div>
+              </div>
+            </div>
+            <form id="newTaskForm" class="form-row">
+              <div class="field" style="flex:2; min-width:190px;">
+                <label>Action Item Title</label>
+                <input type="text" id="taskTitleInput" placeholder="e.g., Cap Paid Social broad ad sets at ₹30k" required />
+              </div>
+              <div class="field" style="min-width:140px;">
+                <label>Campaign</label>
+                <select id="taskCampaignSelect"></select>
+              </div>
+              <div class="field" style="min-width:120px;">
+                <label>Owner</label>
+                <input type="text" id="taskOwnerInput" value="Gaurav Kumar" required />
+              </div>
+              <div class="field" style="min-width:125px;">
+                <label>Deadline</label>
+                <input type="date" id="taskDeadlineInput" value="2025-04-05" required />
+              </div>
+              <div class="field" style="min-width:95px;">
+                <label>Priority</label>
+                <select id="taskPrioritySelect">
+                  <option value="High">High</option>
+                  <option value="Medium" selected>Medium</option>
+                  <option value="Low">Low</option>
+                </select>
+              </div>
+              <button type="submit" class="btn btn-primary">+ Add Task</button>
+            </form>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Execution Task Board</div>
+                <div class="card-note" id="taskStatsLabel"></div>
+              </div>
+              <select id="taskFilterStatus" style="width:140px;">
+                <option value="ALL">All Statuses</option>
+                <option value="To Do">To Do</option>
+                <option value="In Progress">In Progress</option>
+                <option value="Blocked">Blocked</option>
+                <option value="Done">Done</option>
+              </select>
+            </div>
+            <div class="table-wrap">
+              <table id="tasksTable"></table>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 4: DATA EDITOR & WHAT-IF SIMULATOR -->
+        <section class="tab-panel" id="tab-simulator">
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <div class="card-title">Live Campaign Data &amp; Metric Override Editor</div>
+                  <div class="card-note">Test responsiveness: edit Spend, Regs, or Visitors for any campaign &amp; watch analytics + Copilot update</div>
+                </div>
+              </div>
+              <form id="overrideForm" style="display:flex; flex-direction:column; gap:10px;">
+                <div class="form-row">
+                  <div class="field" style="flex:1;">
+                    <label>Select Campaign</label>
+                    <select id="ovCampaignSelect"></select>
+                  </div>
+                  <div class="field" style="width:120px;">
+                    <label>Spend Delta (₹)</label>
+                    <input type="number" id="ovSpendDelta" value="0" step="1000" />
+                  </div>
+                </div>
+                <div class="form-row">
+                  <div class="field" style="flex:1;">
+                    <label>Extra Ext People</label>
+                    <input type="number" id="ovPeopleDelta" value="0" step="10" />
+                  </div>
+                  <div class="field" style="flex:1;">
+                    <label>Extra Registrations</label>
+                    <input type="number" id="ovRegsDelta" value="0" step="10" />
+                  </div>
+                  <div class="field" style="flex:1;">
+                    <label>Extra Visitors</label>
+                    <input type="number" id="ovVisitorsDelta" value="0" step="10" />
+                  </div>
+                </div>
+                <div class="form-row">
+                  <div class="field" style="flex:1;">
+                    <label>Manual Status Tag</label>
+                    <select id="ovStatusTag">
+                      <option value="AUTO">Auto-Calculated</option>
+                      <option value="SCALE">Force: SCALE</option>
+                      <option value="OPTIMIZE">Force: OPTIMIZE</option>
+                      <option value="PAUSED">Force: PAUSED</option>
+                    </select>
+                  </div>
+                  <button type="submit" class="btn btn-primary">Apply Live Update</button>
+                  <button type="button" class="btn" id="clearOverridesBtn">Clear Edits</button>
+                </div>
+              </form>
+              <div id="activeOverridesList" style="margin-top:10px; font-size:11.5px; color:var(--muted);"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <div class="card-title">Budget Reallocation Simulator (Next-Edition Planning)</div>
+                  <div class="card-note">Simulate shifting Paid Social / Creator spend into Campus Pods &amp; Referrals</div>
+                </div>
+              </div>
+              <div style="display:flex; flex-direction:column; gap:10px;">
+                <div class="field">
+                  <label>Shift Paid Social (C02) Spend Cut: <strong id="simC02CutLabel">₹60,000</strong></label>
+                  <input type="range" id="simC02Cut" min="0" max="90000" step="5000" value="60000" />
+                </div>
+                <div class="field">
+                  <label>Shift Creator Partners (C03) Spend Cut: <strong id="simC03CutLabel">₹50,000</strong></label>
+                  <input type="range" id="simC03Cut" min="0" max="59000" step="5000" value="50000" />
+                </div>
+                <div class="field">
+                  <label>No-Show Rescue Uplift (% of 450 unredeemed seats): <strong id="simRescueLabel">50% (+225 vis)</strong></label>
+                  <input type="range" id="simRescuePct" min="0" max="80" step="5" value="50" />
+                </div>
+                <div id="simOutputBox" class="card-header" style="background:var(--blue-soft); border:1px solid #bfdbfe; border-radius:8px; padding:10px 12px; margin:0; flex-direction:column; align-items:flex-start;"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Add New Experimental Campaign</div>
+                <div class="card-note">Test adding a new acquisition channel (e.g., WhatsApp No-Show Rescue or Squad Passes)</div>
+              </div>
+            </div>
+            <form id="newCampaignForm" class="form-row">
+              <div class="field" style="flex:1.5; min-width:160px;">
+                <label>Campaign Name</label>
+                <input type="text" id="ncName" placeholder="e.g., Squad Passes Pilot" required />
+              </div>
+              <div class="field" style="min-width:110px;">
+                <label>Channel</label>
+                <input type="text" id="ncChannel" placeholder="campus_pods" required />
+              </div>
+              <div class="field" style="min-width:110px;">
+                <label>Owner</label>
+                <input type="text" id="ncOwner" value="Gaurav Kumar" required />
+              </div>
+              <div class="field" style="width:95px;">
+                <label>Spend (₹)</label>
+                <input type="number" id="ncSpend" value="25000" required />
+              </div>
+              <div class="field" style="width:85px;">
+                <label>Ext Ppl</label>
+                <input type="number" id="ncPeople" value="350" required />
+              </div>
+              <div class="field" style="width:85px;">
+                <label>Regs</label>
+                <input type="number" id="ncRegs" value="310" required />
+              </div>
+              <div class="field" style="width:85px;">
+                <label>Visitors</label>
+                <input type="number" id="ncVisitors" value="280" required />
+              </div>
+              <button type="submit" class="btn btn-primary">+ Launch Campaign</button>
+            </form>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <!-- Embedded AI Growth Analyst & Copilot -->
+    <aside class="copilot-pane">
+      <div class="copilot-header">
+        <div>
+          <div style="font-size:13.5px; font-weight:700;">AI Growth Analyst &amp; Copilot</div>
+          <div class="copilot-sub" id="copilotModeBadge">Live Grounded Engine &bull; Reads Current App State</div>
+        </div>
+        <button class="btn btn-dark btn-sm" id="toggleApiBtn" title="Optionally connect Gemini API key">API Key</button>
+      </div>
+
+      <div id="apiKeyDrawer" style="display:none; padding:8px 12px; background:#1e293b; color:#e2e8f0; font-size:11px; gap:6px; flex-direction:column;">
+        <div>Optional: Paste a Gemini API key to use Gemini 2.5 Flash grounded on live dashboard state (works 100% offline without a key).</div>
+        <div style="display:flex; gap:6px;">
+          <input type="password" id="geminiKeyInput" placeholder="AIza..." style="flex:1; font-size:11px; padding:4px 7px;" />
+          <button class="btn btn-primary btn-sm" id="saveGeminiKeyBtn">Save</button>
+        </div>
+      </div>
+
+      <div class="copilot-prompts">
+        <button class="prompt-chip" data-q="How are we tracking against our targets?">Target vs Actual?</button>
+        <button class="prompt-chip" data-q="Which campaign has the worst CAC and why?">Worst CAC?</button>
+        <button class="prompt-chip" data-q="What if we shift ₹50,000 from Paid Social to College Partnerships?">Simulate ₹50k shift</button>
+        <button class="prompt-chip" data-q="Recommend 1 high-impact action task we should execute">Propose Action Task</button>
+        <button class="prompt-chip" data-q="What was our sponsorship cash revenue from Beardo?">Test Missing Data</button>
+      </div>
+
+      <div class="chat-messages" id="chatMessages"></div>
+
+      <form class="chat-input-bar" id="chatForm">
+        <input type="text" id="chatInput" placeholder="Ask about funnel, CAC, follow-ups, or tasks..." autocomplete="off" />
+        <button type="submit" class="btn btn-primary">Send</button>
+      </form>
+    </aside>
+  </div>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+  <script src="copilot.js"></script>
+</body>
+</html>

@@ -1,0 +1,4 @@
+*.xlsx
+build_data.py
+server.py
+__pycache__/
